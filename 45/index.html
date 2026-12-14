@@ -112,6 +112,23 @@ footer small{display:block;font:10px var(--sans);letter-spacing:.2em;color:var(-
 .guide .pt.upr b{animation-name:bobu}@keyframes bobu{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 @media (prefers-reduced-motion:reduce){.guide .pt b{animation:none}}
 .video{width:100%;height:100%;border:0;display:block}
+.goal{margin-top:14px;padding-top:12px;border-top:1px solid rgba(28,28,28,.15);font:12px/1.7 var(--sans);color:var(--mid)}
+.goal .gl{display:flex;justify-content:space-between;color:var(--ink);font-weight:500}
+.gbar{height:6px;margin:6px 0 6px;background:rgba(28,28,28,.12);border-radius:3px;overflow:hidden}
+.gbar i{display:block;height:100%;width:0;background:var(--ink);border-radius:3px}
+.goal p{margin:0;font-size:11.5px}
+.cert{margin:18px 22px 0}
+.card30{background:var(--ink);color:var(--paper);border-radius:6px;padding:20px 20px 18px}
+.card30 .ch{display:flex;justify-content:space-between;align-items:center;font:500 10px var(--sans);letter-spacing:.18em;color:var(--hanji)}
+.card30 .ch img{height:12px;filter:brightness(0) invert(.92)}
+.card30 .cn{font:300 76px/1 var(--serif);margin:16px 0 4px}
+.card30 h2{margin:0;font:500 20px/1.5 var(--serif)}
+.card30 .cp{margin:8px 0 14px;font:12px var(--sans);color:var(--hanji)}
+.cg{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.cg span{aspect-ratio:1;border-radius:50%;background:var(--hanji);color:var(--ink);font:600 8px/1 var(--sans);display:flex;align-items:center;justify-content:center}
+.card30 .cc{margin-top:16px;padding-top:12px;border-top:1px solid rgba(232,220,196,.3);display:flex;justify-content:space-between;align-items:baseline;font:11px var(--sans);color:var(--hanji)}
+.card30 .cc b{font:700 16px var(--sans);letter-spacing:.08em;color:var(--paper)}
+.how{margin:12px 0 0;padding-left:20px;font:12.5px/1.8 var(--sans);color:var(--mid)}
 .toast{position:fixed;left:50%;top:22px;transform:translate(-50%,-20px);opacity:0;background:var(--ink);color:var(--paper);font:13px var(--serif);padding:11px 18px;border-radius:2px;transition:.35s;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
@@ -134,6 +151,23 @@ footer small{display:block;font:10px var(--sans);letter-spacing:.2em;color:var(-
     <div class="sub" id="monthCount">이번 달 0일</div>
   </div>
   <div class="week" id="week"></div>
+  <div class="goal"><div class="gl"><span id="goalTxt">30일 출석까지 30일,</span><span id="goalNum">0 / 30</span></div><div class="gbar"><i id="goalBar"></i></div><p>누적 30일을 채우면 출석 카드가 열립니다, 한달 사용 후기에 올리면 혜택을 드립니다,</p></div>
+</section>
+
+<section class="cert" id="cert" hidden>
+  <div class="card30" id="card30">
+    <div class="ch"><img src="img/logo.svg" alt="BODYMAP"><span>FOAM ROLLER 45 × 08</span></div>
+    <div class="cn">30</div>
+    <h2>매일이 쌓여,<br>서른 날이 되었습니다,</h2>
+    <p class="cp" id="certRange"></p>
+    <div class="cg" id="certGrid"></div>
+    <div class="cc"><span>출석 인증 번호</span><b id="certCode"></b></div>
+  </div>
+  <ol class="how">
+    <li>이 카드를 화면 캡처합니다,</li>
+    <li>스마트스토어 <b>한달 사용 리뷰</b>에 사진으로 함께 올립니다,</li>
+    <li>카드를 확인한 뒤 혜택을 드립니다, 별점과 내용은 혜택과 관계없습니다,</li>
+  </ol>
 </section>
 
 <div class="sect"><h2>기본 동작 네 가지,</h2><span id="progress">0 / 4</span></div>
@@ -204,7 +238,27 @@ function streak(){ // 오늘 또는 어제까지 이어진 날 수
   let d=new Date(now); if(!days.has(ymd(d))) d.setDate(d.getDate()-1);
   let n=0; while(days.has(ymd(d))){n++; d.setDate(d.getDate()-1);} return n;
 }
+// 30일 출석 인증 번호: 첫날 · 30일째까지 걸린 날 · 기기 번호 + 확인값 (확인 도구와 같은 계산)
+function devId(){ let d=''; try{ d=localStorage.getItem('bodymap45.dev')||''; if(!/^[0-9A-Z]{4}$/.test(d)){ d=Math.floor(Math.random()*36**4).toString(36).toUpperCase().padStart(4,'0'); localStorage.setItem('bodymap45.dev',d); } }catch(e){ d='0000'; } return d; }
+const dayNo=x=>Math.round((Date.UTC(+x.slice(0,4),+x.slice(5,7)-1,+x.slice(8,10))-Date.UTC(2026,0,1))/864e5);
+const fnv=t=>{let h=0x811c9dc5;for(const c of t){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h};
+function certCode(d30){ const a=dayNo(d30[0]), b=dayNo(d30[29])-a;
+  const body=a.toString(36).toUpperCase().padStart(3,'0')+b.toString(36).toUpperCase().padStart(2,'0')+devId();
+  const sum=(fnv('bodymap45·'+body)%46656).toString(36).toUpperCase().padStart(3,'0');
+  return (body+sum).replace(/(.{4})(.{4})(.{4})/,'$1-$2-$3'); }
+function renderCert(){
+  const d=[...days].sort(), n=Math.min(d.length,30);
+  document.getElementById('goalNum').textContent=`${n} / 30`;
+  document.getElementById('goalBar').style.width=(n/30*100)+'%';
+  document.getElementById('goalTxt').textContent= n>=30?'30일 출석, 카드가 열렸습니다,':`30일 출석까지 ${30-n}일,`;
+  const box=document.getElementById('cert'); box.hidden=n<30; if(n<30) return;
+  const d30=d.slice(0,30), f=x=>`${+x.slice(5,7)}.${+x.slice(8,10)}`;
+  document.getElementById('certRange').textContent=`${d30[0].replace(/-/g,'. ')} 시작 · ${d30[29].replace(/-/g,'. ')} 서른째 날`;
+  document.getElementById('certGrid').innerHTML=d30.map(f).map(x=>`<span>${x}</span>`).join('');
+  document.getElementById('certCode').textContent='BM-'+certCode(d30);
+}
 function renderRecord(){
+  renderCert();
   document.getElementById('streak').textContent=streak();
   const ym=TODAY.slice(0,7); document.getElementById('monthCount').textContent=`이번 달 ${[...days].filter(x=>x.startsWith(ym)).length}일`;
   // 이번 주 (월요일 시작, 띠지와 같은 순서)
