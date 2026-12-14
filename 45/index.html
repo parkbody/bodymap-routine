@@ -116,7 +116,7 @@ footer small{display:block;font:10px var(--sans);letter-spacing:.2em;color:var(-
   <p>목 · 겨드랑이 · 등 · 종아리, 부위마다 30초 정도,<br>힘들지 않게 자유롭게, 다 하면 2분 남짓입니다,</p>
 </section>
 
-<div class="a2hs" id="a2hs" hidden><div style="flex:1"><p><b>바탕화면에 추가해 두면 기록이 이어집니다,</b><br><span id="a2hsHow">앱처럼 한 번에 열립니다,</span></p><button class="install" id="installBtn">바탕화면에 추가</button></div><button class="x" id="a2hsX" aria-label="닫기">×</button></div>
+<div class="a2hs" id="a2hs" hidden><div style="flex:1"><p><b>바탕화면에 추가해 두면 기록이 이어집니다,</b><br><span id="a2hsHow">오늘 바로 추가해 두세요, 아이콘으로 열면 기록이 한곳에 쌓입니다,</span></p><button class="install" id="installBtn">바탕화면에 추가</button></div><button class="x" id="a2hsX" aria-label="닫기">×</button></div>
 
 <section class="record">
   <div class="row">
@@ -172,6 +172,14 @@ const save=s=>{try{localStorage.setItem(KEY,JSON.stringify([...s].sort()))}catch
 let days=load();
 let doneMoves=(()=>{try{const t=JSON.parse(localStorage.getItem(TKEY)||'{}');return t.d===TODAY?new Set(t.m):new Set()}catch(e){return new Set()}})();
 const saveMoves=()=>{try{localStorage.setItem(TKEY,JSON.stringify({d:TODAY,m:[...doneMoves]}))}catch(e){}};
+// 다른 브라우저로 넘어올 때 주소 끝(#r=…)에 담겨 온 기록을 합침: 날짜는 YYYYMMDD를 '.'로, 오늘 마친 동작은 '~' 뒤에
+const packRecord=()=>[...days].map(d=>d.replace(/-/g,'')).join('.')+(doneMoves.size?'~'+[...doneMoves].join('.'):'');
+{ const m=location.hash.match(/^#r=([0-9.~]*)$/);
+  if(m){ const [ds,mv]=m[1].split('~');
+    (ds||'').split('.').filter(x=>/^\d{8}$/.test(x)).forEach(x=>days.add(x.slice(0,4)+'-'+x.slice(4,6)+'-'+x.slice(6)));
+    (mv||'').split('.').filter(Boolean).forEach(x=>doneMoves.add(isNaN(x)?x:+x));
+    save(days); saveMoves();
+    try{history.replaceState(null,'',location.pathname+location.search)}catch(e){} } }
 const W=['일','월','화','수','목','금','토'];
 document.getElementById('today').textContent=`${now.getFullYear()}. ${now.getMonth()+1}. ${now.getDate()} ${W[now.getDay()]}요일`;
 
@@ -247,12 +255,12 @@ renderMoves(); renderRecord();
   const show=html=>{body.innerHTML=html; sheet.hidden=false;};
   document.getElementById('sheetOk').onclick=()=>sheet.hidden=true;
   sheet.onclick=e=>{if(e.target===sheet) sheet.hidden=true;};
-  const here=location.href.split('#')[0];
+  const here=()=>location.href.split('#')[0]+((days.size||doneMoves.size)?'#r='+packRecord():'');
   async function install(){
     if(prompt){ prompt.prompt(); await prompt.userChoice.catch(()=>null); prompt=null; return; }
     if(inapp){
-      if(kakao){ location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(here); return; }
-      if(android){ location.href='intent://'+here.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end'; return; }
+      if(kakao){ location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(here()); return; }
+      if(android){ location.href='intent://'+here().replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end'; return; }
       show('<p>지금은 앱 안의 브라우저라 바로 추가할 수 없습니다,</p><ol><li>오른쪽 위 <span class="ico">⋯</span> 메뉴를 누릅니다,</li><li><b>Safari로 열기</b>(다른 브라우저로 열기)를 고릅니다,</li><li>열린 화면에서 <b>바탕화면에 추가</b>를 한 번 더 누릅니다,</li></ol>'); return;
     }
     if(ios){ show('<ol><li>화면 아래 <span class="ico">공유 ⬆</span> 버튼을 누릅니다,</li><li>목록을 올려 <b>홈 화면에 추가</b>를 누릅니다,</li><li>오른쪽 위 <b>추가</b>를 누르면 끝입니다,</li></ol><div class="arrow">↓</div>'); return; }
@@ -261,7 +269,7 @@ renderMoves(); renderRecord();
   if(!standalone){
     link.hidden=false;
     let seen=false; try{seen=localStorage.getItem('bodymap45.a2hs')==='x'}catch(e){}
-    if(inapp){ how.textContent='지금은 앱 안의 브라우저입니다, 버튼을 누르면 휴대폰 브라우저로 열립니다,';
+    if(inapp){ how.textContent='지금은 앱 안의 브라우저입니다, 버튼을 누르면 오늘 기록을 담아 휴대폰 브라우저로 엽니다,';
       document.getElementById('installBtn').textContent= kakao||android ? '휴대폰 브라우저로 열기' : '여는 방법 보기'; }
     if(!seen) box.hidden=false;
     document.getElementById('installBtn').onclick=install; link.onclick=install;
