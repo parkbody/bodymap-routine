@@ -168,18 +168,23 @@ const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const now=new Date(), TODAY=ymd(now);
 const load=()=>{try{return new Set(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch(e){return new Set()}};
-const save=s=>{try{localStorage.setItem(KEY,JSON.stringify([...s].sort()))}catch(e){}};
+const save=s=>{try{localStorage.setItem(KEY,JSON.stringify([...s].sort()))}catch(e){} syncUrl();};
 let days=load();
 let doneMoves=(()=>{try{const t=JSON.parse(localStorage.getItem(TKEY)||'{}');return t.d===TODAY?new Set(t.m):new Set()}catch(e){return new Set()}})();
-const saveMoves=()=>{try{localStorage.setItem(TKEY,JSON.stringify({d:TODAY,m:[...doneMoves]}))}catch(e){}};
-// 다른 브라우저로 넘어올 때 주소 끝(#r=…)에 담겨 온 기록을 합침: 날짜는 YYYYMMDD를 '.'로, 오늘 마친 동작은 '~' 뒤에
-const packRecord=()=>[...days].map(d=>d.replace(/-/g,'')).join('.')+(doneMoves.size?'~'+[...doneMoves].join('.'):'');
-{ const m=location.hash.match(/^#r=([0-9.~]*)$/);
-  if(m){ const [ds,mv]=m[1].split('~');
+const saveMoves=()=>{try{localStorage.setItem(TKEY,JSON.stringify({d:TODAY,m:[...doneMoves]}))}catch(e){} syncUrl();};
+// 기록을 주소(?r=…)에 담아 둠: 다른 브라우저로 넘어갈 때, 그리고 바탕화면 아이콘이 이 주소로 만들어질 때 기록이 따라감
+// 형식: 날짜 YYYYMMDD를 '.'로 잇고, 오늘 마친 동작은 '~날짜:번호.번호'
+const packRecord=()=>[...days].map(d=>d.replace(/-/g,'')).join('.')+(doneMoves.size?'~'+TODAY.replace(/-/g,'')+':'+[...doneMoves].join('.'):'');
+const STANDALONE=!!(matchMedia('(display-mode: standalone)').matches||navigator.standalone);
+{ const q=new URLSearchParams(location.search).get('r'), h=(location.hash.match(/^#r=([0-9.~:]*)$/)||[])[1], raw=q??h;
+  if(raw!=null&&/^[0-9.~:]*$/.test(raw)){
+    const [ds,mv]=raw.split('~');
     (ds||'').split('.').filter(x=>/^\d{8}$/.test(x)).forEach(x=>days.add(x.slice(0,4)+'-'+x.slice(4,6)+'-'+x.slice(6)));
-    (mv||'').split('.').filter(Boolean).forEach(x=>doneMoves.add(isNaN(x)?x:+x));
-    save(days); saveMoves();
-    try{history.replaceState(null,'',location.pathname+location.search)}catch(e){} } }
+    if(mv){ const [md,ml]=mv.includes(':')?mv.split(':'):[TODAY.replace(/-/g,''),mv];
+      if(md===TODAY.replace(/-/g,'')) (ml||'').split('.').filter(Boolean).forEach(x=>doneMoves.add(+x)); }
+    save(days); saveMoves(); } }
+function syncUrl(){ if(STANDALONE) return; try{ const r=packRecord(); history.replaceState(null,'',location.pathname+(r?'?r='+r:'')); }catch(e){} }
+syncUrl();
 const W=['일','월','화','수','목','금','토'];
 document.getElementById('today').textContent=`${now.getFullYear()}. ${now.getMonth()+1}. ${now.getDate()} ${W[now.getDay()]}요일`;
 
@@ -255,7 +260,7 @@ renderMoves(); renderRecord();
   const show=html=>{body.innerHTML=html; sheet.hidden=false;};
   document.getElementById('sheetOk').onclick=()=>sheet.hidden=true;
   sheet.onclick=e=>{if(e.target===sheet) sheet.hidden=true;};
-  const here=()=>location.href.split('#')[0]+((days.size||doneMoves.size)?'#r='+packRecord():'');
+  const here=()=>location.origin+location.pathname+((days.size||doneMoves.size)?'?r='+packRecord():'');
   async function install(){
     if(prompt){ prompt.prompt(); await prompt.userChoice.catch(()=>null); prompt=null; return; }
     if(inapp){
