@@ -1,6 +1,6 @@
 {
-  "name": "바디맵 폼롤러 45 · 매일의 네 동작",
-  "short_name": "바디맵 45",
+  "name": "바디맵 폼롤러 · 매일의 네 동작",
+  "short_name": "바디맵 폼롤러",
   "scope": "./",
   "display": "standalone",
   "background_color": "#F7F4ED",
