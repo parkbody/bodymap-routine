@@ -100,7 +100,23 @@ footer small{display:block;font:10px var(--sans);letter-spacing:.2em;color:var(-
 .sheet ol{margin:0;padding-left:20px}.sheet li{margin:4px 0}
 .sheet .ico{display:inline-block;padding:0 6px;border:1px solid var(--ink);border-radius:3px;font-size:12px;line-height:1.6}
 .sheet .ok{display:block;width:100%;margin-top:16px;padding:12px 0;border:1px solid var(--ink);border-radius:2px;background:none;font:500 13px var(--sans);color:var(--ink);cursor:pointer}
-.sheet .arrow{text-align:center;font-size:22px;line-height:1;margin-top:10px;color:var(--gray)}
+.guide{position:fixed;inset:0;z-index:60;background:rgba(28,28,28,.55)}
+.guide[hidden]{display:none}
+.guide .card{position:absolute;left:16px;right:16px;top:calc(16px + env(safe-area-inset-top));max-width:440px;margin:0 auto;background:var(--paper);border-radius:8px;padding:18px 18px 16px;font:14px/1.85 var(--sans);color:var(--ink)}
+.guide.up .card{top:auto;bottom:calc(24px + env(safe-area-inset-bottom))}
+.guide h3{margin:0 34px 8px 0;font:600 18px/1.4 var(--serif)}
+.guide ol{margin:0;padding-left:20px}.guide li{margin:3px 0}
+.guide .ico{display:inline-block;padding:0 6px;border:1px solid var(--ink);border-radius:3px;font-size:12.5px;line-height:1.6}
+.guide .close{position:absolute;right:8px;top:8px;width:40px;height:40px;border:0;background:none;font:22px var(--sans);color:var(--gray);cursor:pointer}
+.guide .tip{margin:10px 0 0;font-size:12px;color:var(--mid)}
+.guide .pt{position:absolute;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--paper);font:700 13px var(--sans);text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.guide .pt b{font-size:44px;line-height:1;animation:bob 1s ease-in-out infinite}
+.guide .pt.down{left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%)}
+.guide .pt.upr{right:14px;top:calc(4px + env(safe-area-inset-top))}
+.guide .pt.upr{flex-direction:column-reverse}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+.guide .pt.upr b{animation-name:bobu}@keyframes bobu{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.guide .pt b{animation:none}}
 .video{width:100%;height:100%;border:0;display:block}
 .toast{position:fixed;left:50%;top:22px;transform:translate(-50%,-20px);opacity:0;background:var(--ink);color:var(--paper);font:13px var(--serif);padding:11px 18px;border-radius:2px;transition:.35s;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -152,6 +168,7 @@ footer small{display:block;font:10px var(--sans);letter-spacing:.2em;color:var(-
 </div></div>
 <div class="toast" id="toast"></div>
 
+<div class="guide" id="guide" hidden><div class="card" role="dialog" aria-labelledby="guideT"><button class="close" id="guideX" aria-label="닫기">×</button><h3 id="guideT">바탕화면에 추가하기,</h3><div id="guideBody"></div></div><div class="pt" id="guidePt"><b>↓</b><span>여기</span></div></div>
 <div class="sheet" id="sheet" hidden><div class="in" role="dialog" aria-labelledby="sheetT"><h3 id="sheetT">바탕화면에 추가하기,</h3><div id="sheetBody"></div><button class="ok" id="sheetOk">확인</button></div></div>
 <script>
 const MOVES=[
@@ -261,6 +278,22 @@ renderMoves(); renderRecord();
   document.getElementById('sheetOk').onclick=()=>sheet.hidden=true;
   sheet.onclick=e=>{if(e.target===sheet) sheet.hidden=true;};
   const here=()=>location.origin+location.pathname+((days.size||doneMoves.size)?'?r='+packRecord():'');
+  // 아이폰: 확인 버튼 없이, 브라우저의 공유 버튼 자리를 화살표로 가리킴
+  const g=document.getElementById('guide'), gb=document.getElementById('guideBody'), gp=document.getElementById('guidePt');
+  document.getElementById('guideX').onclick=()=>g.hidden=true;
+  g.onclick=e=>{if(e.target===g) g.hidden=true;};
+  function guide(){
+    const crios=/CriOS/.test(ua), other=/FxiOS|EdgiOS|OPiOS|Whale|NAVER/.test(ua), ipad=/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+    const step2='<li>목록에서 <b>홈 화면에 추가</b>를 누릅니다, 안 보이면 목록을 위로 올려 찾습니다,</li><li>오른쪽 위 <b>추가</b>를 누르면 끝입니다,</li>';
+    let up=false, at='down', label='여기 공유 버튼';
+    if(crios){ at='upr'; label='공유 버튼'; gb.innerHTML='<ol><li>주소창 오른쪽 <span class="ico">공유 ⬆</span> 버튼을 누릅니다,</li>'+step2+'</ol>'; up=true; }
+    else if(ipad){ at='upr'; label='공유 버튼'; gb.innerHTML='<ol><li>화면 위 오른쪽 <span class="ico">공유 ⬆</span> 버튼을 누릅니다,</li>'+step2+'</ol>'; up=true; }
+    else if(other){ at=''; gb.innerHTML='<ol><li>브라우저 메뉴 <span class="ico">⋯</span> 또는 <span class="ico">≡</span>를 누릅니다,</li><li><b>홈 화면에 추가</b>를 고릅니다, 없으면 <b>Safari로 열기</b> 뒤 다시 이 버튼을 누릅니다,</li></ol>'; }
+    else { gb.innerHTML='<ol><li>화면 맨 아래 <span class="ico">공유 ⬆</span> 버튼을 누릅니다, 화살표가 가리키는 곳입니다,</li>'+step2+'</ol><p class="tip">아래 버튼줄이 안 보이면 화면을 살짝 내렸다 올립니다, 공유 버튼이 없으면 <span class="ico">⋯</span> 안에 있습니다,</p>'; }
+    g.classList.toggle('up',up); gp.className='pt '+at; gp.hidden=!at;
+    gp.querySelector('b').textContent= at==='upr'?'↑':'↓'; gp.querySelector('span').textContent=label;
+    g.hidden=false;
+  }
   async function install(){
     if(prompt){ prompt.prompt(); await prompt.userChoice.catch(()=>null); prompt=null; return; }
     if(inapp){
@@ -268,7 +301,7 @@ renderMoves(); renderRecord();
       if(android){ location.href='intent://'+here().replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end'; return; }
       show('<p>지금은 앱 안의 브라우저라 바로 추가할 수 없습니다,</p><ol><li>오른쪽 위 <span class="ico">⋯</span> 메뉴를 누릅니다,</li><li><b>Safari로 열기</b>(다른 브라우저로 열기)를 고릅니다,</li><li>열린 화면에서 <b>바탕화면에 추가</b>를 한 번 더 누릅니다,</li></ol>'); return;
     }
-    if(ios){ show('<ol><li>화면 아래 <span class="ico">공유 ⬆</span> 버튼을 누릅니다,</li><li>목록을 올려 <b>홈 화면에 추가</b>를 누릅니다,</li><li>오른쪽 위 <b>추가</b>를 누르면 끝입니다,</li></ol><div class="arrow">↓</div>'); return; }
+    if(ios){ guide(); return; }
     show('<ol><li>브라우저 오른쪽 위 <span class="ico">⋮</span> 메뉴를 누릅니다,</li><li><b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 고릅니다,</li><li><b>추가</b>를 누르면 끝입니다,</li></ol>');
   }
   if(!standalone){
